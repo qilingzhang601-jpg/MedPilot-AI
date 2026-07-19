@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+*.egg
+
+# VSCode
+.vscode/
+
+# 日志
+logs/
+
+# 临时文件
+*.tmp
+*.bak
+*~
+
+# 打包
+dist/
+build/
+
+# Qt
+*.qmlc
+
+# 数据库 — medexam.db 是基础题库（1262 题），纳入 Git
+# 未来可拆分为 question_bank.db（版本管理）+ user_data.db（不提交）
+*.db-journal
+
+# 虚拟环境
+venv/
+.venv/
+
+# 系统文件
+.DS_Store
+Thumbs.db

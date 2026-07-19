@@ -1,72 +1,76 @@
-# Roadmap — Day 1 ~ Day 30
+# MedPilot AI — 开发路线图
 
-**版本：** v2.0
-**创建日期：** 2026-07-18
-**说明：** Medical Glass V2 UI 重构 + 功能开发路线图。
+**版本：** V2.0
+**更新：** 2026-07-19
 
 ---
 
-## 第一阶段：Design Token 基础（Day 1~2）
+## Sprint 1 — 基础框架
 
-| Day | 任务 | 状态 |
-|-----|------|------|
-| 1 | ThemeColors 新增 V2 Design Tokens（Gray/AI/Glass/Surface/Divider） | ✅ |
-| 2 | DESIGN_SYSTEM.md / UI_COMPONENTS.md 文档建立 | ✅ |
+```
+✅ Python + PyQt6 项目骨架
+✅ 数据库设计（SQLite）
+✅ 题库导入（1262 题）
+✅ 5 页面占位 + 侧边栏导航
+✅ GlassCard + DonutChart + GradientBackground
+✅ Theme 系统（Colors / Fonts / Dimens / QSS）
+```
 
-## 第二阶段：Base 组件（Day 3~6）
+## Sprint 2 — 核心功能
 
-| Day | 任务 | 状态 |
-|-----|------|------|
-| 3 | `base/base_card.py` — BaseCard 布局基座 | ✅ |
-| 4 | `base/button.py` — 统一按钮组件 | ⬜ |
-| 5 | `base/tag.py` — 标签/徽章组件 | ⬜ |
-| 6 | `base/progress.py` — 进度条组件 | ⬜ |
+```
+✅ Dashboard V2（Hero + AI Score + Countdown + Today Study）
+✅ 闯关答题（题干 + 选项判题 + 解析 + 导航）
+✅ 章节解锁（首章默认，后续 ≥60% 解锁）
+✅ 错题本 + 间隔重复（1→3→7→14 天）
+✅ MissionCard 今日任务卡片
+✅ Quiz V2 布局重构（Question Card + 四按钮底栏）
+✅ AppButton 统一按钮组件
+✅ AppIcons 统一图标系统
+✅ AI Side Panel（知识点/易错率/AI提示/相关章节/相似题）
+✅ AI Page（学习计划/AI分析/AI问答）
+✅ Learning Center V2（今日推荐/全部科目/最近学习）
+✅ Navigation V1（7 项统一导航）
+```
 
-## 第三阶段：Dashboard 卡片（Day 7~12）
+## Sprint 3 — AI 增强
 
-| Day | 任务 | 状态 |
-|-----|------|------|
-| 7 | `dashboard/hero_card.py` — 首页欢迎卡片 | ⬜ |
-| 8 | `dashboard/ai_score_card.py` — AI 评分卡片 | ⬜ |
-| 9 | `dashboard/countdown_card.py` — 考研倒计时 | ⬜ |
-| 10 | `dashboard/study_card.py` — 学习进度卡片 | ⬜ |
-| 11 | `dashboard/subject_card.py` — 科目概览卡片 | ⬜ |
-| 12 | `dashboard/timeline_card.py` — 学习时间线 | ⬜ |
+```
+🚧 AI 分析引擎设计
+⬜ 弱项识别与推荐
+⬜ 智能错题分析
+⬜ AI 问答集成
+⬜ 学习报告生成
+```
 
-## 第四阶段：Dashboard 组装（Day 13~14）
+## Sprint 4 — 完善与发布
 
-| Day | 任务 | 状态 |
-|-----|------|------|
-| 13 | 首页 Dashboard 重新布局 | ⬜ |
-| 14 | 侧边栏 V2 收尾 + 全局样式统一 | ⬜ |
+```
+⬜ 数据中心（Analytics Page）
+⬜ 设置页面
+⬜ 模拟考试完整流程
+⬜ 全局动画与过渡
+⬜ 性能优化
+⬜ 打包发布（PyInstaller）
+```
 
-## 第五阶段：功能页面升级（Day 15~20）
+---
 
-| Day | 任务 | 状态 |
-|-----|------|------|
-| 15 | 答题页面 V2（QuizPage 视觉升级） | ⬜ |
-| 16 | 章节页面 V2（ChapterPage 视觉升级） | ⬜ |
-| 17 | 错题本 V2（WrongPage 视觉升级） | ⬜ |
-| 18 | 模拟考试 V2（ExamPage 重写） | ⬜ |
-| 19 | 导入页面 V2（ImportPage 视觉升级） | ⬜ |
-| 20 | 全局动画 + 过渡效果 | ⬜ |
+## 组件清单
 
-## 第六阶段：AI 功能（Day 21~27）
-
-| Day | 任务 | 状态 |
-|-----|------|------|
-| 21 | AI 分析引擎设计 | ⬜ |
-| 22 | AI 学习建议卡片 | ⬜ |
-| 23 | 智能错题分析 | ⬜ |
-| 24 | 弱项识别与推荐 | ⬜ |
-| 25 | AI 问答助手 | ⬜ |
-| 26 | 学习报告生成 | ⬜ |
-| 27 | AI 功能集成测试 | ⬜ |
-
-## 第七阶段：收尾（Day 28~30）
-
-| Day | 任务 | 状态 |
-|-----|------|------|
-| 28 | 性能优化 / 包体精简 | ⬜ |
-| 29 | 打包测试（PyInstaller） | ⬜ |
-| 30 | 文档完善 + Release | ⬜ |
+```
+widgets/
+├── app_button.py        ✅ 统一按钮
+├── glass_card.py         ✅ 毛玻璃卡片
+├── donut_chart.py        ✅ 环形图
+├── gradient_bg.py        ✅ 渐变背景
+├── ai_score_card.py      ✅ AI 评分
+├── ai_side_panel.py      ✅ AI 侧面板
+├── mission_card.py       ✅ 今日任务
+├── hero_card.py          ✅ Hero 原型
+├── glass_card_v2.py      ✅ Glass V2 原型
+└── base/
+    ├── card.py           ✅ BaseCard 基座
+    ├── button.py         ✅ BaseButton（早期版）
+    └── base_card.py      ✅ BaseCard V1
+```

@@ -14,8 +14,10 @@ from PyQt6.QtCore import Qt
 from src.ui.widgets.glass_card import GlassCard
 from src.ui.widgets.donut_chart import DonutChart
 from src.ui.widgets.app_button import AppButton
+from src.ui.widgets.page_transition import PageTransition
 from src.ui.quiz_page import QuizPage
 from src.ui.theme import ThemeColors, ThemeDimens, ThemeFonts
+from src.ui.design_system import Duration
 from src.ui.icons import AppIcons
 
 
@@ -58,6 +60,9 @@ class ChapterPage(QWidget):
         self._quiz_page.back_requested.connect(self._on_back_from_quiz)
         self._quiz_page.quiz_finished.connect(self._on_quiz_finished)
         self._stack.addWidget(self._quiz_page)
+
+        # V3: PageTransition 动画
+        self._transition = PageTransition(self._stack)
 
     def _build_list_page(self):
         layout = QVBoxLayout(self._list_page)
@@ -505,10 +510,10 @@ class ChapterPage(QWidget):
 
     def _start_quiz(self, chapter_id: int, chapter_name: str):
         self._quiz_page.load_chapter(chapter_id, chapter_name)
-        self._stack.setCurrentIndex(1)
+        self._transition.slide_left_to(1)
 
     def _on_back_from_quiz(self):
-        self._stack.setCurrentIndex(0)
+        self._transition.slide_right_to(0)
         self.refresh_data()
 
     def _on_quiz_finished(self, chapter_id: int, correct: int, total: int):

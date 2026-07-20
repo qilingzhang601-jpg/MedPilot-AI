@@ -24,7 +24,14 @@ def main():
     init_database()
 
     app = QApplication(sys.argv)
-    app.setApplicationName("考研备战助手")
+    app.setApplicationName("MedPilot AI")
+
+    # 全局字体兜底 — 确保中文正常渲染
+    from PyQt6.QtGui import QFont
+    from src.ui.theme import ThemeFonts
+    font = QFont(ThemeFonts.FAMILY, ThemeFonts.SIZE_BODY)
+    font.setFamilies(ThemeFonts.FAMILY_FALLBACKS)
+    app.setFont(font)
 
     from src.core.database import get_db
     window = MainWindow(db=get_db())

@@ -129,7 +129,30 @@ class ThemeDimens:
 class ThemeFonts:
     """全局字体定义"""
 
-    FAMILY = '"Microsoft YaHei", "PingFang SC", "Helvetica Neue", sans-serif'
+    # QSS font-family 字符串 — 用于 build_global_qss()
+    FAMILY_QSS = (
+        '"Microsoft YaHei", '
+        '"Microsoft YaHei UI", '
+        '"Segoe UI", '
+        '"PingFang SC", '
+        '"Noto Sans CJK SC", '
+        'Arial, '
+        'sans-serif'
+    )
+
+    # 程序化获取 QFont 时的首选字体名
+    FAMILY = "Microsoft YaHei"
+
+    # Fallback 列表（用于 QApplication.setFont 或 FontDialog）
+    FAMILY_FALLBACKS = [
+        "Microsoft YaHei",
+        "Microsoft YaHei UI",
+        "Segoe UI",
+        "PingFang SC",
+        "Noto Sans CJK SC",
+        "Arial",
+    ]
+
     SIZE_XS = 10
     SIZE_SM = 12
     SIZE_BODY = 13
@@ -180,10 +203,15 @@ def build_global_qss() -> str:
 
     return f"""
         /* ═══════════════════════════════════════
-           全局基础
+           全局基础 — 统一字体 + 颜色
            ═══════════════════════════════════════ */
-        QMainWindow, QWidget {{
-            font-family: {f.FAMILY};
+        QMainWindow, QWidget, QLabel, QPushButton,
+        QLineEdit, QTextEdit, QPlainTextEdit,
+        QComboBox, QListWidget, QTableWidget,
+        QTreeWidget, QTextBrowser, QGroupBox,
+        QCheckBox, QRadioButton, QSpinBox,
+        QDoubleSpinBox, QDateEdit, QTimeEdit {{
+            font-family: {f.FAMILY_QSS};
             font-size: {f.SIZE_BODY}px;
             color: {c.TEXT_PRIMARY};
         }}

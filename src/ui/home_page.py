@@ -1,32 +1,35 @@
 """
 文件名：home_page.py
-功能说明：首页 — Dashboard V2（Hero + AI Score + Countdown + 科目进度 + 最近记录）
+功能说明：Dashboard V3 — Hero + 三卡行 + Progress + Subject + Recent + AI Advice
 创建日期：2026-06-10
-最后更新：2026-07-18 — Dashboard V2 重构
+最后更新：2026-07-19 — Dashboard V3 组件化重构
 """
 
 import datetime
 
 from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout,
-    QLabel, QFrame, QPushButton,
+    QLabel, QScrollArea,
 )
 from PyQt6.QtCore import Qt
 
 from src.ui.widgets.glass_card import GlassCard
-from src.ui.widgets.donut_chart import DonutChart
-from src.ui.widgets.ai_score_card import AIScoreCard
+from src.ui.widgets.app_button import AppButton
+from src.ui.widgets.progress_card import ProgressCard
+from src.ui.widgets.ai_advice_card import AIAdviceCard
+from src.ui.widgets.subject_progress_card import SubjectProgressCard
+from src.ui.widgets.recent_card import RecentCard
 from src.ui.theme import ThemeColors, ThemeDimens, ThemeFonts, get_greeting
+from src.ui.icons import AppIcons
 
 
 class HomePage(QWidget):
-    """首页 — Dashboard V2"""
+    """Dashboard V3 — 上下布局"""
 
     def __init__(self, db=None, parent=None):
         super().__init__(parent)
         self._db = db
-        self._subjects_container = None
-        self._recent_layout = None
+        self._subject_cards = []
         self._build_ui()
 
     # ═══════════════════════════════════════════════════
@@ -34,451 +37,290 @@ class HomePage(QWidget):
     # ═══════════════════════════════════════════════════
 
     def _build_ui(self):
-        layout = QVBoxLayout(self)
+        root = QVBoxLayout(self)
+        root.setContentsMargins(0, 0, 0, 0)
+        root.setSpacing(0)
+
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QScrollArea.Shape.NoFrame)
+        scroll.setStyleSheet("QScrollArea { background: transparent; border: none; }")
+
+        content = QWidget()
+        content.setStyleSheet("background: transparent;")
+        layout = QVBoxLayout(content)
         layout.setContentsMargins(
             ThemeDimens.PAGE_MARGIN, ThemeDimens.PAGE_MARGIN,
-            ThemeDimens.PAGE_MARGIN, ThemeDimens.PAGE_MARGIN
+            ThemeDimens.PAGE_MARGIN, ThemeDimens.PAGE_MARGIN,
         )
         layout.setSpacing(ThemeDimens.SECTION_SPACING)
         layout.setAlignment(Qt.AlignmentFlag.AlignTop)
 
-        # ── ① AI Hero 区域 ──────────────────────────
+        # ── ① Hero 区域 ────────────────────────────────
         layout.addWidget(self._build_hero())
 
-        # ── ② AI Score + 统计卡片行 ──────────────────
-        top_cards = QHBoxLayout()
-        top_cards.setSpacing(ThemeDimens.ITEM_SPACING)
+        # ── ② 三张信息卡片 ──────────────────────────────
+        layout.addLayout(self._build_info_row())
 
-        # AI Score Card
-        self._ai_card = self._build_ai_score_card()
-        top_cards.addWidget(self._ai_card, 2)
+        # ── ③ 今日学习进度 ──────────────────────────────
+        self._progress_card = ProgressCard()
+        layout.addWidget(self._progress_card)
 
-        # Countdown Card
-        self._countdown_card = self._build_countdown_card()
-        top_cards.addWidget(self._countdown_card, 1)
+        # ── ④ 科目学习 ──────────────────────────────────
+        layout.addWidget(self._build_subject_header())
+        self._subjects_layout = QHBoxLayout()
+        self._subjects_layout.setSpacing(ThemeDimens.ITEM_SPACING)
+        layout.addLayout(self._subjects_layout)
 
-        # Today Study Card
-        self._today_card = self._build_today_card()
-        top_cards.addWidget(self._today_card, 1)
-
-        layout.addLayout(top_cards)
-
-        # ── ③ 科目进度 ───────────────────────────────
-        layout.addWidget(self._section_title("科目进度"))
-        self._subjects_container = QHBoxLayout()
-        self._subjects_container.setSpacing(ThemeDimens.ITEM_SPACING)
-        layout.addLayout(self._subjects_container)
-
-        # ── ④ 最近记录 ───────────────────────────────
-        layout.addWidget(self._section_title("最近记录"))
-        self._recent_card = GlassCard()
-        self._recent_layout = QVBoxLayout(self._recent_card)
-        self._recent_layout.setContentsMargins(24, 24, 24, 24)
-        self._recent_layout.setSpacing(6)
+        # ── ⑤ 最近学习 ──────────────────────────────────
+        self._recent_card = RecentCard()
         layout.addWidget(self._recent_card)
 
+        # ── ⑥ AI 建议 ───────────────────────────────────
+        self._ai_advice_card = AIAdviceCard()
+        layout.addWidget(self._ai_advice_card)
+
         layout.addStretch()
+        scroll.setWidget(content)
+        root.addWidget(scroll)
 
     # ═══════════════════════════════════════════════════
-    # ① AI Hero 区域
+    # ① Hero 区域
     # ═══════════════════════════════════════════════════
 
     def _build_hero(self) -> GlassCard:
         card = GlassCard()
-        card.setMinimumHeight(150)
-        card.setStyleSheet("QFrame#glassCard { background-color: rgba(255,255,255,0.50); }")
+        card.setMinimumHeight(140)
+        card.setStyleSheet(
+            "QFrame#glassCard { background-color: rgba(255,255,255,0.72); }"
+        )
 
-        vbox = QVBoxLayout(card)
-        vbox.setContentsMargins(24, 24, 24, 20)
-        vbox.setSpacing(0)
+        hbox = QHBoxLayout(card)
+        hbox.setContentsMargins(28, 24, 28, 24)
+        hbox.setSpacing(ThemeDimens.ITEM_SPACING)
 
-        # ── 第一行：问候 + AI 徽章 ──────────────────
-        top_row = QHBoxLayout()
-        top_row.setSpacing(0)
+        # 左侧：问候 + 用户名
+        left = QVBoxLayout()
+        left.setSpacing(4)
 
-        text_col = QVBoxLayout()
-        text_col.setSpacing(2)
+        greeting_row = QHBoxLayout()
+        greeting_row.setSpacing(8)
+        sun = QLabel(AppIcons.SUN)
+        sun.setStyleSheet("font-size: 18px; background: transparent;")
+        greeting_row.addWidget(sun)
 
-        self._hero_greeting = QLabel(get_greeting())
-        self._hero_greeting.setStyleSheet(
+        self._greeting_label = QLabel(get_greeting())
+        self._greeting_label.setStyleSheet(
             f"color: {ThemeColors.TEXT_SECONDARY};"
-            f"font-size: {ThemeFonts.SIZE_LG}px;"
-            f"background: transparent;"
+            f"font-size: {ThemeFonts.SIZE_LG}px; background: transparent;"
         )
-        text_col.addWidget(self._hero_greeting)
+        greeting_row.addWidget(self._greeting_label)
+        greeting_row.addStretch()
+        left.addLayout(greeting_row)
 
-        self._hero_name = QLabel("张同学")
-        self._hero_name.setStyleSheet(
+        self._username_label = QLabel("张同学")
+        self._username_label.setStyleSheet(
             f"color: {ThemeColors.TEXT_PRIMARY};"
-            f"font-size: {ThemeFonts.SIZE_HERO}px;"
-            f"font-weight: bold;"
+            f"font-size: {ThemeFonts.SIZE_HERO}px; font-weight: bold;"
             f"background: transparent;"
         )
-        text_col.addWidget(self._hero_name)
+        left.addWidget(self._username_label)
 
-        self._hero_desc = QLabel(
-            "今天继续努力，距离医学考研还有126天。"
-        )
-        self._hero_desc.setStyleSheet(
+        hbox.addLayout(left, 1)
+
+        # 右侧：倒计时 + AI Score
+        right = QVBoxLayout()
+        right.setSpacing(8)
+        right.setAlignment(Qt.AlignmentFlag.AlignRight)
+
+        self._countdown_label = QLabel(f"{AppIcons.TIME} 距离考研 126 天")
+        self._countdown_label.setStyleSheet(
             f"color: {ThemeColors.TEXT_HINT};"
-            f"font-size: {ThemeFonts.SIZE_BODY}px;"
-            f"background: transparent;"
+            f"font-size: {ThemeFonts.SIZE_SM}px; background: transparent;"
         )
-        text_col.addWidget(self._hero_desc)
+        right.addWidget(self._countdown_label)
 
-        top_row.addLayout(text_col, 1)
-
-        # 右侧 AI 圆形徽章
-        ai_badge = QLabel("🤖")
-        ai_badge.setFixedSize(52, 52)
-        ai_badge.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        ai_badge.setStyleSheet(
-            f"background-color: {ThemeColors.AI_INDIGO}14;"
-            f"font-size: 22px;"
-            f"border-radius: 26px;"
-            f"border: 1.5px solid {ThemeColors.AI_INDIGO}28;"
-        )
-        top_row.addWidget(ai_badge)
-
-        vbox.addLayout(top_row)
-
-        # ── 分割线 ──────────────────────────────────
-        sep1 = QFrame()
-        sep1.setFrameShape(QFrame.Shape.HLine)
-        sep1.setFixedHeight(1)
-        sep1.setStyleSheet(
-            f"background-color: {ThemeColors.DIVIDER_LIGHT};"
-            f"margin: 14px 0;"
-        )
-        vbox.addWidget(sep1)
-
-        # ── AI 今日建议（紧凑版）─────────────────────
-        tip_row = QHBoxLayout()
-        tip_row.setSpacing(12)
-
-        ai_label = QLabel("🤖 AI 今日建议")
-        ai_label.setStyleSheet(
+        self._score_display = QLabel(f"{AppIcons.AI} AI Score --")
+        self._score_display.setStyleSheet(
             f"color: {ThemeColors.AI_INDIGO};"
-            f"font-size: {ThemeFonts.SIZE_SM}px;"
-            f"font-weight: bold;"
+            f"font-size: {ThemeFonts.SIZE_LG}px; font-weight: bold;"
             f"background: transparent;"
         )
-        tip_row.addWidget(ai_label)
+        right.addWidget(self._score_display)
 
-        self._ai_subject = QLabel("📚 建议学习：病理学")
-        self._ai_subject.setStyleSheet(
-            f"color: {ThemeColors.TEXT_PRIMARY};"
-            f"font-size: {ThemeFonts.SIZE_SM}px;"
-            f"background: transparent;"
-        )
-        tip_row.addWidget(self._ai_subject)
-
-        tip_row.addStretch()
-
-        self._ai_time = QLabel("⏱ 预计20分钟  ·  📈 AI Score +3")
-        self._ai_time.setStyleSheet(
-            f"color: {ThemeColors.TEXT_HINT};"
-            f"font-size: {ThemeFonts.SIZE_SM}px;"
-            f"background: transparent;"
-        )
-        tip_row.addWidget(self._ai_time)
-
-        vbox.addLayout(tip_row)
+        hbox.addLayout(right)
 
         return card
 
     # ═══════════════════════════════════════════════════
-    # ② AI Score Card
+    # ② 三张信息卡片行
     # ═══════════════════════════════════════════════════
 
-    def _build_ai_score_card(self) -> GlassCard:
-        wrap = GlassCard()
-        wrap.setMinimumHeight(260)
-        wrap.setStyleSheet("QFrame#glassCard { background-color: rgba(255,255,255,0.65); }")
+    def _build_info_row(self) -> QHBoxLayout:
+        row = QHBoxLayout()
+        row.setSpacing(ThemeDimens.ITEM_SPACING)
 
-        inner = QVBoxLayout(wrap)
-        inner.setContentsMargins(24, 24, 24, 24)
+        self._today_card = self._build_info_card(
+            AppIcons.TARGET, "今日任务",
+            "0 题待完成", ThemeColors.PRIMARY,
+        )
+        row.addWidget(self._today_card, 1)
 
-        self._ai_score = AIScoreCard()
-        inner.addWidget(self._ai_score)
+        self._advice_card = self._build_info_card(
+            AppIcons.BULB, "AI 建议",
+            "复习呼吸系统", ThemeColors.AI_INDIGO,
+        )
+        row.addWidget(self._advice_card, 1)
 
-        return wrap
+        self._streak_card = self._build_info_card(
+            AppIcons.FIRE, "连续学习",
+            "0 天", ThemeColors.ERROR,
+        )
+        row.addWidget(self._streak_card, 1)
 
-    # ═══════════════════════════════════════════════════
-    # ③ Countdown Card
-    # ═══════════════════════════════════════════════════
+        return row
 
-    def _build_countdown_card(self) -> GlassCard:
+    def _build_info_card(self, icon: str, title: str, value: str, accent: str) -> GlassCard:
         card = GlassCard()
-        card.setMinimumHeight(260)
+        card.setMinimumHeight(100)
 
         vbox = QVBoxLayout(card)
-        vbox.setContentsMargins(24, 24, 24, 24)
-        vbox.setSpacing(0)
-
-        icon = QLabel("⏳")
-        icon.setStyleSheet("font-size: 20px; background: transparent;")
-        vbox.addWidget(icon)
-
-        vbox.addSpacing(8)
-
-        title = QLabel("Countdown")
-        title.setStyleSheet(
-            f"color: {ThemeColors.TEXT_SECONDARY};"
-            f"font-size: {ThemeFonts.SIZE_SM}px;"
-            f"background: transparent;"
-        )
-        vbox.addWidget(title)
-
-        vbox.addStretch()
-
-        self._countdown_val = QLabel("126")
-        self._countdown_val.setStyleSheet(
-            f"color: {ThemeColors.TEXT_PRIMARY};"
-            f"font-size: {ThemeFonts.SIZE_HERO}px;"
-            f"font-weight: bold;"
-            f"background: transparent;"
-        )
-        vbox.addWidget(self._countdown_val)
-
-        self._countdown_unit = QLabel("Days")
-        self._countdown_unit.setStyleSheet(
-            f"color: {ThemeColors.TEXT_HINT};"
-            f"font-size: {ThemeFonts.SIZE_SM}px;"
-            f"background: transparent;"
-        )
-        vbox.addWidget(self._countdown_unit)
-
-        return card
-
-    # ═══════════════════════════════════════════════════
-    # ③ 今日学习 Card
-    # ═══════════════════════════════════════════════════
-
-    def _build_today_card(self) -> GlassCard:
-        card = GlassCard()
-        card.setMinimumHeight(260)
-
-        vbox = QVBoxLayout(card)
-        vbox.setContentsMargins(24, 24, 24, 24)
-        vbox.setSpacing(0)
-
-        icon = QLabel("📊")
-        icon.setStyleSheet("font-size: 20px; background: transparent;")
-        vbox.addWidget(icon)
-
-        vbox.addSpacing(8)
-
-        title = QLabel("今日学习")
-        title.setStyleSheet(
-            f"color: {ThemeColors.TEXT_SECONDARY};"
-            f"font-size: {ThemeFonts.SIZE_SM}px;"
-            f"background: transparent;"
-        )
-        vbox.addWidget(title)
-
-        vbox.addStretch()
-
-        self._today_time = QLabel("4h26min")
-        self._today_time.setStyleSheet(
-            f"color: {ThemeColors.TEXT_PRIMARY};"
-            f"font-size: {ThemeFonts.SIZE_LG}px;"
-            f"font-weight: bold;"
-            f"background: transparent;"
-        )
-        vbox.addWidget(self._today_time)
-
-        self._today_rate = QLabel("82%")
-        self._today_rate.setStyleSheet(
-            f"color: {ThemeColors.SUCCESS};"
-            f"font-size: {ThemeFonts.SIZE_SM}px;"
-            f"background: transparent;"
-        )
-        vbox.addWidget(self._today_rate)
-
-        vbox.addSpacing(10)
-
-        # 连续学习
-        self._streak_label = QLabel("🔥 连续学习：146天")
-        self._streak_label.setStyleSheet(
-            f"color: {ThemeColors.TEXT_HINT};"
-            f"font-size: {ThemeFonts.SIZE_XS}px;"
-            f"background: transparent;"
-        )
-        vbox.addWidget(self._streak_label)
-
-        return card
-
-    # ═══════════════════════════════════════════════════
-    # 节标题
-    # ═══════════════════════════════════════════════════
-
-    def _section_title(self, text):
-        lbl = QLabel(text)
-        lbl.setObjectName("sectionTitle")
-        return lbl
-
-    # ═══════════════════════════════════════════════════
-    # 科目卡片
-    # ═══════════════════════════════════════════════════
-
-    def _make_subject_card(self, icon, name, question_count, bg, accent):
-        card = GlassCard()
-        card.setMinimumHeight(110)
-
-        vbox = QVBoxLayout(card)
-        vbox.setContentsMargins(16, 14, 16, 14)
-        vbox.setSpacing(6)
+        vbox.setContentsMargins(20, 16, 20, 16)
+        vbox.setSpacing(8)
 
         icon_lbl = QLabel(icon)
-        icon_lbl.setObjectName("subjectIcon")
-
-        name_lbl = QLabel(name)
-        name_lbl.setObjectName("subjectName")
-
-        count_lbl = QLabel(f"{question_count} 题")
-        count_lbl.setObjectName("subjectCount")
-
-        progress_bg = QFrame()
-        progress_bg.setFixedHeight(ThemeDimens.MINI_PROGRESS_HEIGHT)
-        progress_bg.setStyleSheet(
-            f"background-color: {ThemeColors.DIVIDER}; border-radius: 2px;"
+        icon_lbl.setStyleSheet(
+            f"font-size: 22px; background: transparent; color: {accent};"
         )
-
-        progress_fill = QFrame(progress_bg)
-        progress_fill.setFixedHeight(ThemeDimens.MINI_PROGRESS_HEIGHT)
-        progress_fill.setStyleSheet(
-            f"background-color: {accent}; border-radius: 2px;"
-        )
-        progress_fill.setFixedWidth(0)
-
         vbox.addWidget(icon_lbl)
-        vbox.addWidget(name_lbl)
-        vbox.addWidget(count_lbl)
-        vbox.addSpacing(4)
-        vbox.addWidget(progress_bg)
 
-        card._progress_fill = progress_fill
-        card._progress_bg = progress_bg
+        title_lbl = QLabel(title)
+        title_lbl.setStyleSheet(
+            f"color: {ThemeColors.TEXT_SECONDARY};"
+            f"font-size: {ThemeFonts.SIZE_SM}px; background: transparent;"
+        )
+        vbox.addWidget(title_lbl)
+
+        value_lbl = QLabel(value)
+        value_lbl.setStyleSheet(
+            f"color: {accent};"
+            f"font-size: {ThemeFonts.SIZE_LG}px; font-weight: bold;"
+            f"background: transparent;"
+        )
+        value_lbl.setObjectName(f"infoValue_{title}")
+        vbox.addWidget(value_lbl)
+
+        card._value_label = value_lbl
         return card
 
     # ═══════════════════════════════════════════════════
-    # 刷新数据（外部调用）
+    # ④ 科目学习标题
+    # ═══════════════════════════════════════════════════
+
+    def _build_subject_header(self) -> QWidget:
+        container = QWidget()
+        container.setStyleSheet("background: transparent;")
+        hbox = QHBoxLayout(container)
+        hbox.setContentsMargins(0, 0, 0, 0)
+        hbox.setSpacing(8)
+
+        icon = QLabel(AppIcons.BOOK)
+        icon.setStyleSheet("font-size: 18px; background: transparent;")
+        hbox.addWidget(icon)
+
+        title = QLabel("科目学习")
+        title.setStyleSheet(
+            f"color: {ThemeColors.TEXT_PRIMARY};"
+            f"font-size: {ThemeFonts.SIZE_MD}px; font-weight: bold;"
+            f"background: transparent;"
+        )
+        hbox.addWidget(title)
+        hbox.addStretch()
+        return container
+
+    # ═══════════════════════════════════════════════════
+    # 刷新数据
     # ═══════════════════════════════════════════════════
 
     def refresh_data(self):
         if self._db is None:
             return
 
-        import datetime as dt_mod
+        self._greeting_label.setText(get_greeting())
 
-        # 更新 Hero 问候语
-        self._hero_greeting.setText(get_greeting())
-
-        # 数据库统计
         stats = self._db.get_home_stats()
         total = stats["total_answers"]
         rate = stats["correct_rate"]
         today = stats["today_answers"]
-
-        # 更新 Hero 描述
-        if total > 0:
-            self._hero_desc.setText(
-                f"今天已答 {today} 题，正确率 {int(rate * 100)}%，继续保持！"
-            )
-
-        # 更新 AI 建议（紧凑单行）
-        if total > 0:
-            if rate < 0.6:
-                self._ai_subject.setText("📚 建议复习：病理学")
-                self._ai_time.setText("⏱ 预计30分钟  ·  📈 AI Score +5")
-            elif rate < 0.8:
-                self._ai_subject.setText("📚 建议学习：生理学")
-                self._ai_time.setText("⏱ 预计20分钟  ·  📈 AI Score +3")
-            else:
-                self._ai_subject.setText("📚 建议挑战：药理学")
-                self._ai_time.setText("⏱ 预计15分钟  ·  📈 AI Score +2")
-
-        # 更新 AI Score（基于正确率推算）
-        if total > 0:
-            score = max(0, min(100, int(rate * 100 + 10)))
-            self._ai_score.setScore(score)
-            if score >= 90:
-                self._ai_score.setLevel("Excellent")
-                self._ai_score.setHint(f"超过{score}%的考生")
-            elif score >= 70:
-                self._ai_score.setLevel("Good")
-                self._ai_score.setHint(f"超过{score}%的考生")
-            else:
-                self._ai_score.setLevel("Keep Going")
-                self._ai_score.setHint("还有提升空间，加油！")
-
-        # 更新今日学习（累计数据推算）
-        if today > 0:
-            avg_sec = 45  # 假设每题45秒
-            total_sec = today * avg_sec
-            h = total_sec // 3600
-            m = (total_sec % 3600) // 60
-            if h > 0:
-                self._today_time.setText(f"{h}h{m}min")
-            else:
-                self._today_time.setText(f"{m}min")
-        self._today_rate.setText(f"{int(rate * 100)}%" if total > 0 else "--")
         streak = stats["streak_days"]
-        self._streak_label.setText(
-            f"🔥 连续学习：{streak}天" if streak > 0 else "🔥 连续学习：开始你的第一天"
+
+        # ① Hero
+        self._score_display.setText(
+            f"{AppIcons.AI} AI Score {max(0, min(100, int(rate * 100 + 10)))}"
         )
 
-        # 科目进度
+        # ② Info cards
+        self._today_card._value_label.setText(
+            f"{today} 题待完成" if today > 0 else "开始练习"
+        )
+        if total > 0:
+            if rate < 0.6:
+                advice = "复习病理学"
+            elif rate < 0.8:
+                advice = "学习生理学"
+            else:
+                advice = "挑战药理学"
+        else:
+            advice = "导入题库"
+        self._advice_card._value_label.setText(advice)
+        self._streak_card._value_label.setText(
+            f"{streak} 天" if streak > 0 else "开始"
+        )
+
+        # ③ Progress
+        self._progress_card.setProgress(today, total, rate)
+
+        # ④ Subjects
         subjects = self._db.get_subjects()
         self._update_subjects(subjects)
 
-        # 最近记录
+        # ⑤ Recent
         records = self._db.get_recent_records(limit=3)
-        self._update_recent(records)
+        self._recent_card.setRecords(records)
+
+        # ⑥ AI Advice
+        if total > 0:
+            if rate < 0.6:
+                self._ai_advice_card.setAdvice(
+                    "你的正确率还有提升空间，建议从基础章节开始系统复习。",
+                    "病理学",
+                )
+            elif rate < 0.8:
+                self._ai_advice_card.setAdvice(
+                    "保持当前节奏，重点突破薄弱章节。",
+                    "生理学",
+                )
+            else:
+                self._ai_advice_card.setAdvice(
+                    "掌握得很好！可以尝试挑战更高难度的题目。",
+                    "药理学",
+                )
 
     def _update_subjects(self, subjects: list[dict]):
-        container = self._subjects_container
-        while container.count():
-            item = container.takeAt(0)
+        # 清除旧卡片
+        while self._subjects_layout.count():
+            item = self._subjects_layout.takeAt(0)
             if item.widget():
                 item.widget().deleteLater()
-
-        accents = {
-            "西医综合": (ThemeColors.SUBJECT_MEDICAL, ThemeColors.SUBJECT_MEDICAL),
-            "考研英语": (ThemeColors.SUBJECT_ENGLISH, ThemeColors.SUBJECT_ENGLISH),
-            "考研政治": (ThemeColors.SUBJECT_POLITICS, ThemeColors.SUBJECT_POLITICS),
-        }
+        self._subject_cards.clear()
 
         for s in subjects:
-            name = s["name"]
-            icon = s["icon"] or "📚"
-            bg, accent = accents.get(name, ("#F1F5F9", ThemeColors.PRIMARY))
-            card = self._make_subject_card(icon, name, s["question_count"], bg, accent)
-            container.addWidget(card, 1)
-
-    def _update_recent(self, records: list[dict]):
-        while self._recent_layout.count():
-            item = self._recent_layout.takeAt(0)
-            if item.widget():
-                item.widget().deleteLater()
-
-        if not records:
-            placeholder = QLabel("暂无学习记录，导入题库后开始练习吧！")
-            placeholder.setObjectName("placeholderText")
-            placeholder.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            self._recent_layout.addWidget(placeholder)
-            return
-
-        for r in records:
-            icon = "✅" if r["is_correct"] else "❌"
-            subject = r["subject_name"] or "未知"
-            chapter = r["chapter_name"] or ""
-            text = r["question_text"] or ""
-            snippet = text[:30] + ("…" if len(text) > 30 else "")
-
-            line = QLabel(f"{icon}  {subject} · {chapter}  {snippet}")
-            line.setObjectName("recordLine")
-            self._recent_layout.addWidget(line)
-
-        self._recent_layout.addStretch()
+            card = SubjectProgressCard()
+            card.setSubject(
+                name=s["name"],
+                icon=s.get("icon", AppIcons.BOOK),
+                question_count=s["question_count"],
+                correct_rate=0.78,  # placeholder, replace with real data when available
+            )
+            self._subject_cards.append(card)
+            self._subjects_layout.addWidget(card, 1)

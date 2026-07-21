@@ -1,0 +1,23 @@
+"""
+ThemeDimens — 全局尺寸与间距定义
+创建日期：2026-07-17
+"""
+
+
+class ThemeDimens:
+    """全局尺寸与间距定义"""
+
+    SIDEBAR_WIDTH = 220
+    TOPBAR_HEIGHT = 56
+    CARD_RADIUS = 14
+    CARD_PADDING = 20
+    PAGE_MARGIN = 24
+    SECTION_SPACING = 20
+    ITEM_SPACING = 12
+    STAT_CARD_MIN_HEIGHT = 130
+    NAV_ITEM_HEIGHT = 48
+    ICON_CIRCLE_SIZE = 48
+    DONUT_SIZE_SM = 64
+    DONUT_SIZE_MD = 76
+    DONUT_SIZE_LG = 90
+    MINI_PROGRESS_HEIGHT = 4

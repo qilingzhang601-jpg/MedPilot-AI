@@ -9,11 +9,15 @@ from .gradient_bg import GradientBackground
 from .glass_card import GlassCard
 from .donut_chart import DonutChart
 
-# ═══════════════════════════════════════════════════════════
-# Phase 4 — UI Foundation (2026-07-20)
-# ═══════════════════════════════════════════════════════════
+# ── Phase 4 — UI Foundation ──
 from .loading import Loading
 from .toast import Toast
 from .empty_state import EmptyState
 from .confirm_dialog import ConfirmDialog
 from .page_transition import PageTransition
+
+# ── Phase 6 — Common Components ──
+from .hero_banner import HeroBanner
+from .stat_card import StatCard
+from .section_title import SectionTitle
+from .analytics_chart import AnalyticsBarChart

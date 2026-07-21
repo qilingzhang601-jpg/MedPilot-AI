@@ -13,10 +13,11 @@ from PyQt6.QtCore import Qt, QSize
 
 from src.ui.widgets.gradient_bg import GradientBackground
 from src.ui.home_page import HomePage
-from src.ui.chapter_page import ChapterPage
+from src.ui.chapter import ChapterPage
 from src.ui.ai_page import AIPage
 from src.ui.exam_page import ExamPage
 from src.ui.wrong_page import WrongPage
+from src.ui.analytics_page import AnalyticsPage
 from src.ui.theme import ThemeColors, ThemeDimens, ThemeFonts, build_global_qss
 from src.ui.icons import AppIcons
 
@@ -263,10 +264,7 @@ class MainWindow(QMainWindow):
         self._stack.addWidget(AIPage())                     # 2 AI 学习中心
         self._stack.addWidget(ExamPage())                   # 3 模拟考试
         self._stack.addWidget(WrongPage(db=self._db))       # 4 错题本
-        self._stack.addWidget(self._build_placeholder(      # 5 数据中心
-            AppIcons.ANALYTICS, "数据中心",
-            "学习数据统计 · 趋势分析 · 成绩报告\n即将上线"
-        ))
+        self._stack.addWidget(AnalyticsPage(db=self._db))   # 5 数据中心
         self._stack.addWidget(self._build_placeholder(      # 6 设置
             AppIcons.SETTINGS, "设置",
             "偏好设置 · 主题切换 · 账号管理\n即将上线"
@@ -368,3 +366,9 @@ class MainWindow(QMainWindow):
             wrong = self._stack.widget(4)
             if hasattr(wrong, "refresh_data"):
                 wrong.refresh_data()
+
+        # 5: 数据中心 → refresh
+        if index == 5:
+            analytics = self._stack.widget(5)
+            if hasattr(analytics, "refresh_data"):
+                analytics.refresh_data()

@@ -14,8 +14,9 @@ from PyQt6.QtCore import Qt
 
 from src.ui.widgets.glass_card import GlassCard
 from src.ui.widgets.donut_chart import DonutChart
-from src.ui.quiz_page import QuizPage
+from src.ui.quiz import QuizPage
 from src.ui.theme import ThemeColors, ThemeDimens, ThemeFonts
+from src.services.quiz_service import QuizService
 
 
 class WrongPage(QWidget):
@@ -24,6 +25,7 @@ class WrongPage(QWidget):
     def __init__(self, db=None, parent=None):
         super().__init__(parent)
         self._db = db
+        self._svc = QuizService(db)
         self._pending_reviews = []
         self._mastered_reviews = []
         self._build_ui()
@@ -285,8 +287,8 @@ class WrongPage(QWidget):
         if self._db is None:
             return
 
-        self._pending_reviews = self._db.get_pending_reviews()
-        self._mastered_reviews = self._db.get_mastered_reviews()
+        self._pending_reviews = self._svc.get_pending_reviews()
+        self._mastered_reviews = self._svc.get_mastered_reviews()
 
         self._update_stats()
         self._update_pending_list()
@@ -370,7 +372,7 @@ class WrongPage(QWidget):
 
         # 将 review_schedule 条目转为 QuizPage 可用的题目格式
         question_ids = [r["question_id"] for r in self._pending_reviews]
-        questions = self._db.get_questions_by_ids(question_ids)
+        questions = self._svc.load_questions_by_ids(question_ids)
 
         if not questions:
             return

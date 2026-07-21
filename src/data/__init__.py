@@ -8,3 +8,4 @@ from .quiz_repository import QuizRepository
 from .home_repository import HomeRepository
 from .analytics_repository import AnalyticsRepository
 from .ai_repository import AIRepository
+from .exam_repository import ExamRepository

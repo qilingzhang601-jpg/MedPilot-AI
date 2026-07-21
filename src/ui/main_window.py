@@ -15,7 +15,7 @@ from src.ui.widgets.gradient_bg import GradientBackground
 from src.ui.home_page import HomePage
 from src.ui.chapter import ChapterPage
 from src.ui.ai_page import AIPage
-from src.ui.exam_page import ExamPage
+from src.ui.exam import ExamPage
 from src.ui.wrong_page import WrongPage
 from src.ui.analytics_page import AnalyticsPage
 from src.ui.theme import ThemeColors, ThemeDimens, ThemeFonts, build_global_qss
